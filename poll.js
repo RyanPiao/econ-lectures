@@ -1884,19 +1884,30 @@
   function phoneCard(url) {
     if (INSTRUCTOR || document.documentElement.classList.contains("ec-phone-card-on")) return;
     var nav = (performance.getEntriesByType && performance.getEntriesByType("navigation")[0]) || {};
-    var m = String(url || nav.name || location.href).match(/#\/([A-Za-z][\w-]*)/);
-    if (!m) return;
     var shortSide = Math.min(screen.width || 9999, screen.height || 9999);
     var phone = window.innerWidth <= 600 ||
       (window.matchMedia && matchMedia("(pointer: coarse)").matches && shortSide <= 500);
     if (!phone) return;
-    var sec = document.getElementById(m[1]);
-    if (!sec || sec.tagName !== "SECTION") return;
-    var self = [].some.call(sec.querySelectorAll("[data-url]"), function (el) {
-      return /#\/([\w-]+)$/.test(el.getAttribute("data-url")) &&
-             el.getAttribute("data-url").split("#/").pop() === m[1];
-    });
-    if (!self) return;
+    function card(id) {                      // the section, if it is a card whose own QR points at it
+      var sec = id && document.getElementById(id);
+      if (!sec || sec.tagName !== "SECTION") return null;
+      return [].some.call(sec.querySelectorAll("[data-url]"), function (el) {
+        return /#\/([\w-]+)$/.test(el.getAttribute("data-url")) &&
+               el.getAttribute("data-url").split("#/").pop() === id;
+      }) ? sec : null;
+    }
+    // Reveal keeps rewriting the hash to the title, so a reload's navigation entry no longer names
+    // the card. The card shown in this tab is kept in sessionStorage and used on a reload or Back
+    // only; a fresh visit to the deck opens the deck.
+    var KEY = "ec_phone_card|" + location.pathname;
+    var m = String(url || nav.name || location.href).match(/#\/([A-Za-z][\w-]*)/);
+    var sec = card(m && m[1]);
+    if (!sec && !url && (nav.type === "reload" || nav.type === "back_forward")) {
+      try { sec = card(sessionStorage.getItem(KEY)); } catch (e) {}
+    }
+    if (!sec) return;
+    m = [null, sec.id];
+    try { sessionStorage.setItem(KEY, sec.id); } catch (e) {}
     var css = document.createElement("style");
     css.textContent =
       "html.ec-phone-card-on,html.ec-phone-card-on body{overflow:auto!important;height:auto!important;background:#fff!important}" +
