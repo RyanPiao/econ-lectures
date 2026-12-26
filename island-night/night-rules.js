@@ -4,8 +4,8 @@
     { id: "stay", text: "I'll stay tonight.", promise: "STAY" },
     { id: "deal", text: "Leave me alone and I'll leave you alone." },
     { id: "threat", text: "If you rob me, I'll rob you back." },
-    { id: "ask", text: "Was it you?" },
-    { id: "deny", text: "It wasn't me." }
+    { id: "ask", text: "Was it you?", from: 2 },
+    { id: "deny", text: "It wasn't me.", from: 2 }
   ], MAX_TEXT = 80;
   function target(act, me, seats) {
     var m = /^STEAL:(\d)$/.exec(act || "");
@@ -67,8 +67,27 @@
       "In the morning, only the robbed player learns who did it.",
       "From night " + RULES.FIRST_DIE_NIGHT + ", a die rolls before you talk. A six means tonight is the last night.",
       "If class time runs out, your professor will call the last night.",
-      "If you do not lock in a choice, you stay. Each point is one raffle ticket."
+      "If time runs out, the choice you picked counts. If you picked nothing, you stay. Each point is one raffle ticket."
     ];
+  }
+  function ruleParts() {
+    return {
+      pictures: [
+        { id: "stay", head: "Stay", text: "You get your own panel's points.", n: RULES.PANEL },
+        { id: "steal", head: "Steal", text: "You also take from one player.", n: "+" + RULES.TAKE },
+        { id: "robbed", head: "Robbed", text: "Your own panel gives you nothing.", n: 0 }
+      ],
+      lines: [
+        { id: "who", text: "Only the robbed player learns who did it." },
+        { id: "die", text: "From night " + RULES.FIRST_DIE_NIGHT + ", we roll a die. A six: last night." },
+        { id: "ticket", text: "Each point is one raffle ticket." }
+      ],
+      small: [
+        "Two thieves on one panel get " + RULES.TAKE / 2 + " each. Three or more get 1 each.",
+        "If time runs out, the choice you picked counts. If you picked nothing, you stay.",
+        "If class time runs out, your professor will call the last night."
+      ]
+    };
   }
   function lineText(id) {
     var l = LINES.filter(function(x) {
@@ -77,7 +96,7 @@
     return l ? l.text : null;
   }
   function next(P, x) {
-    var n = P.n, T = Object.assign({ talk1: 60, talk: 35, act: 15, dawn: 10 }, x.times || {});
+    var n = P.n, T = Object.assign({ talk1: 60, talk: 35, act: 20, dawn: 10 }, x.times || {});
     if (P.ph === "TALK") return { ph: "ACT", n, die: P.die, last: P.last, called: P.called, s: T.act };
     if (P.ph === "ACT") return { ph: "DAWN", n, die: P.die, last: P.last, called: P.called, s: T.dawn };
     if (P.ph === "DAWN" && P.last) return { ph: "END", n, s: 0 };
@@ -119,6 +138,7 @@
     classTotals,
     replay,
     ruleCard,
+    ruleParts,
     lineText
   };
   typeof module < "u" && module.exports ? module.exports = api : root.NightRules = api;

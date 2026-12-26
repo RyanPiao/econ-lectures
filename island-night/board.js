@@ -478,14 +478,11 @@ const set = (id, s) => {
 function words(v, now) {
   const night = v.practice ? "Practice night" : "Night " + v.night, rolling = page.roll && now < page.roll.until;
   if (v.stage === "ready") return { head: "The Island Sends You Back", sub: "Press the right arrow to open the lobby." };
-  if (v.stage === "talk") {
-    if (rolling) return { kick: night, head: "The die is rolling.", sub: "A six means tonight is the last night." };
-    const head = v.called ? "Class time is up. Tonight is the last night." : v.die === 6 ? "A six. Tonight is the last night." : v.die ? "Not a six. There will be another night." : v.practice ? "Practice night. It does not count." : "No die tonight.";
-    return { kick: v.practice ? "" : night, head, sub: "Talk out loud. Whisper on your phone." };
-  }
-  const tail = v.last ? night + ", the last night" : night;
-  if (v.stage === "act") return { kick: tail, head: "Choose on your phone.", html: `<b>${v.tapped}</b> of <b>${v.total}</b> locked in` };
-  if (v.stage === "dawn") return v.waiting ? { kick: night, head: "Practice is over. Any questions?", sub: "Look at your phone.", small: "Right arrow: start night 1" } : { kick: tail, head: "Look at your phone." };
+  const name = v.last ? night + ", the last night" : night;
+  if (v.stage === "talk")
+    return rolling ? { kick: night, head: "The die is rolling.", sub: "A six means tonight is the last night." } : { kick: v.called ? "Class time is up." : v.die === 6 ? "The die rolled a six." : v.die ? "Not a six. There will be another night." : "", head: name, sub: "Talk out loud. Whisper on your phone." };
+  if (v.stage === "act") return { head: name, html: `Choose on your phone. <b>${v.tapped}</b> of <b>${v.total}</b> locked in` };
+  if (v.stage === "dawn") return v.waiting ? { head: "Practice is over. Any questions?", sub: "Look at your phone.", small: "Right arrow: start night 1" } : { head: name, sub: "It is morning. Look at your phone." };
   const at = showAt(now);
   if (at && at.part === "night") {
     const N = page.show.nights[at.i];
@@ -493,13 +490,18 @@ function words(v, now) {
   }
   return { kick: "", head: "The game is over.", sub: at && at.part === "open" && at.ms > (page.show.again ? 0 : 2300) ? "Every panel in the room, in no order." : "" };
 }
+const flatPanel = (x, y, k, on) => `<g transform="translate(${x} ${y}) scale(${k})"><rect x="-3" y="12" width="6" height="12" fill="#8d95a8"/><rect x="-14" y="23" width="28" height="4" fill="#a8925f"/><path d="M-25 -17H25L31 14H-31z" fill="#3a5c9e"/><path d="M-22 -14H22L27 11H-27z" fill="${on ? "#ffbe55" : "#0b1020"}"/><path d="M-7.6 -14L-9.4 11M7.6 -14L9.4 11M-24.5 -2H24.5" stroke="#14244c" stroke-width="2.4"/></g>`, PICS = {
+  stay: () => flatRobot(SEATS[0], 20, 62, 0.8) + flatPanel(82, 33, 1.1, !0),
+  steal: () => flatRobot(SEATS[0], 20, 62, 0.8) + flatRobot(SEATS[1], 78, 62, 0.5) + flatPanel(112, 45, 0.62, !0) + '<path d="M112 22C96 4 66 4 48 16" fill="none" stroke="#c2491d" stroke-width="5" stroke-linecap="round"/><path d="M39 22l16-1-9-13z" fill="#c2491d"/>',
+  robbed: () => flatRobot(SEATS[0], 20, 62, 0.8) + flatPanel(82, 33, 1.1, !1)
+}, ruleBoard = (P2) => P2.pictures.map((p) => `<li class="pic"><svg viewBox="0 0 136 64" aria-hidden="true">${PICS[p.id]()}</svg><span><b>${esc(p.head)}</b>${esc(p.text)}</span><i>${esc(p.n)}</i></li>`).join("") + P2.lines.map((l) => `<li class="line">${esc(l.text)}</li>`).join("");
 let qrUrl = null;
 function lobby(v) {
   const u = new URL("play.html", location.href);
   if (u.search = "?b=" + v.fp + (qs.has("practice") ? "&practice" : ""), qrUrl !== u.href) {
-    qrUrl = u.href, $("url").textContent = u.href.replace(/^https?:\/\//, ""), $("rules").innerHTML = Rules.ruleCard().map((l) => "<li>" + esc(l) + "</li>").join("");
+    qrUrl = u.href, $("url").textContent = u.href.replace(/^https?:\/\//, ""), $("rules").innerHTML = Rules.ruleParts ? ruleBoard(Rules.ruleParts()) : Rules.ruleCard().map((l) => "<li>" + esc(l) + "</li>").join("");
     const J = $("join");
-    J.classList.toggle("tight", !1), $("rules").getBoundingClientRect().bottom > J.getBoundingClientRect().bottom - 2.1 * rem() && J.classList.add("tight");
+    J.classList.toggle("tight", !1), !Rules.ruleParts && $("rules").getBoundingClientRect().bottom > J.getBoundingClientRect().bottom - 2.1 * rem() && J.classList.add("tight");
     try {
       $("qr").innerHTML = qrSvg(qrUrl);
     } catch {
@@ -531,14 +533,14 @@ function track(v, now) {
   const key = v.gameId + "|" + v.stage + "|" + v.night;
   if (key === page.key) return;
   const loaded = page.key === null || page.resumed;
-  page.key = key, page.roll = null, page.game !== v.gameId && (page.game && (page.fresh = !0), page.game = v.gameId, page.show = null), v.stage === "talk" && v.die && (page.roll = { face: v.die, from: now, until: loaded ? now : now + (calm.matches ? 1200 : ROLL) }), v.stage === "end" ? startShow(v) : page.show = null, v.stage === "end" && card(v);
+  page.key = key, page.roll = null, page.game !== v.gameId && (page.game && (page.fresh = !0), page.game = v.gameId, page.show = null), v.stage === "talk" && v.die && (page.roll = { face: v.die, from: now, until: loaded ? now : now + (calm.matches ? 1200 : ROLL) }), v.stage === "talk" && !v.die && !loaded && ($("curtain").className = v.practice ? "on practice" : "on", set("newnight", v.practice ? "Practice night" : "Night " + v.night), set("newnote", v.practice ? "Try it out. No points." : v.last ? "This is the last one." : v.night === 1 ? "Now your points count." : ""), page.curtain = now + 1900), v.stage === "end" ? startShow(v) : page.show = null, v.stage === "end" && card(v);
 }
 function hud() {
   if (!B || !page.on) return;
   const v = B.view(), now = performance.now();
   track(v, now);
   const w = words(v, now), side = v.stage === "lobby", at = v.stage === "end" ? showAt(now) : null;
-  show("join", side), show("lobbytop", side), show("lobbyfoot", side), show("top", !side), side ? lobby(v) : (set("kicker", w.kick || ""), $("kicker").style.display = w.kick || v.stage !== "ready" ? "" : "none", set("head", w.head), set("small", w.small || ""), show("small", !!w.small), w.html ? $("sub").innerHTML !== w.html && ($("sub").innerHTML = w.html) : set("sub", w.sub || "")), show("news", !!w.news), w.news && ($("news").firstChild.textContent = w.news[0], $("news").lastChild.textContent = w.news[1]), document.body.className = [v.stage, "", page.roll && now >= page.roll.until ? "die" : "", at && at.part === "card" ? "card" : ""].filter(Boolean).join(" "), $("card").classList.toggle("on", !!at && at.part === "card");
+  page.curtain && (now >= page.curtain || v.stage !== "talk") && (page.curtain = 0, $("curtain").className = ""), show("band", !!v.practice && ["talk", "lead", "act", "dawn"].includes(v.stage)), show("join", side), show("lobbytop", side), show("lobbyfoot", side), show("top", !side), side ? lobby(v) : (set("kicker", w.kick || ""), $("kicker").style.display = w.kick || v.stage !== "ready" ? "" : "none", set("head", w.head), set("small", w.small || ""), show("small", !!w.small), w.html ? $("sub").innerHTML !== w.html && ($("sub").innerHTML = w.html) : set("sub", w.sub || "")), show("news", !!w.news), w.news && ($("news").firstChild.textContent = w.news[0], $("news").lastChild.textContent = w.news[1]), document.body.className = [v.stage, "", page.roll && now >= page.roll.until ? "die" : "", at && at.part === "card" ? "card" : "", $("band").hidden ? "" : "practice"].filter(Boolean).join(" "), $("card").classList.toggle("on", !!at && at.part === "card");
   const timed = (v.stage === "talk" || v.stage === "lead" || v.stage === "act" || v.stage === "dawn" && !v.waiting) && v.left !== null;
   show("clock", timed || v.paused), set("time", timed ? Math.floor(v.left / 60) + ":" + String(v.left % 60).padStart(2, "0") : ""), $("time").className = timed && v.left <= 5 ? "low" : "", set("clocknote", v.paused ? "Paused" : ""), show("lastmark", v.lastCalled);
   const wrong = v.error && /^Connection/.test(v.error) ? "Connection problem. Trying again." : v.error;
