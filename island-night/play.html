@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a1230">
+<meta name="format-detection" content="telephone=no">
+<meta name="robots" content="noindex">
+<title>The Island Sends You Back</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --ink: #10182f; --text: #f6f1e6; --soft: #c3cdea; --lit: #ffc765; --lit-hi: #ffdc95; --lit-lo: #c98a2c;
+    --card: rgba(13, 22, 54, .88); --edge: #41578f; --block: #24376d; --block-lo: #141f45;
+    --s1: #E0703F; --s2: #22A67E; --s3: #3F8FE8; --s4: #8C78E6; --s5: #D9A21B;
+    --top: #0a1230; --mid: #1a2b5c; --low: #2f4680;
+    --bone: #d3cfe0; --bone-side: #9891b4; --sand: #b3a9bd; --sand-side: #7f7698; --wet: #6d668c; --wet-side: #4e4a72;
+    --sea-a: #234680; --sea-b: #132a58; --ring: #a9c6ee;
+    --pad: 14px;
+  }
+  body.dawn {
+    --top: #4f79b3; --mid: #c49aa6; --low: #f3c08d;
+    --bone: #fbf3e4; --bone-side: #d8b697; --sand: #ecd2ae; --sand-side: #c09a7c; --wet: #b79c86; --wet-side: #8f7766;
+    --sea-a: #5f93b4; --sea-b: #2b5a88; --ring: #fdeccf; --card: rgba(13, 22, 54, .94);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; background: var(--top); }
+  body { margin: 0; min-height: 100vh; min-height: 100dvh; color: var(--text); overflow-x: hidden;
+         font: 17px/1.38 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+  #sky { position: fixed; inset: 0; z-index: -1; background: linear-gradient(180deg, var(--top) 0, var(--mid) 46%, var(--low) 100%); }
+  .page { max-width: 480px; margin: 0 auto; padding: 0 max(var(--pad), env(safe-area-inset-right)) calc(22px + env(safe-area-inset-bottom)) max(var(--pad), env(safe-area-inset-left)); }
+  h1, h2, p, ul, ol { margin: 0; padding: 0; }
+  ul, ol { list-style: none; }
+  h1 { font-size: 26px; line-height: 1.15; font-weight: 800; letter-spacing: -.01em; }
+  h2 { font-size: 17px; line-height: 1.25; font-weight: 700; }
+  .soft { color: var(--soft); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  [hidden] { display: none !important; }
+  #bar { position: sticky; top: 0; z-index: 5; margin: 0 calc(-1 * var(--pad)); }
+  #top { padding: calc(7px + env(safe-area-inset-top)) var(--pad) 7px;
+         display: flex; align-items: center; gap: 10px; background: #0a1230; min-height: 58px; }
+  .num { flex: none; display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 7px; font-weight: 800; font-size: 22px; color: var(--ink); }
+  .who { font-weight: 700; line-height: 1.15; } .who small { display: block; font-size: 15px; font-weight: 500; color: var(--soft); }
+  .clock { flex: none; margin-left: auto; min-width: 58px; height: 44px; padding: 0 9px; border-radius: 8px; border: 2px solid var(--edge); display: flex; align-items: center; justify-content: center; gap: 3px;
+           font-size: 23px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .clock small { font-size: 14px; font-weight: 600; color: var(--soft); } .clock.paused small { display: none; } .clock.paused { font-size: 16px; }
+  .clock.hurry { background: var(--lit); border-color: var(--lit); color: var(--ink); } .clock.hurry small { color: var(--ink); }
+  #err { margin: 0; padding: 9px var(--pad); background: #fbe3d2; color: #6b2408; font-weight: 700; font-size: 16px; }
+  .c1 { background: var(--s1); } .c2 { background: var(--s2); } .c3 { background: var(--s3); } .c4 { background: var(--s4); } .c5 { background: var(--s5); }
+  .seat { display: inline-block; padding: 0 .42em; border-radius: 6px; color: var(--ink); font-weight: 800; white-space: nowrap; line-height: 1.32; }
+  button { font: inherit; color: var(--text); touch-action: manipulation; cursor: pointer; }
+  .b { min-height: 50px; border: 2px solid var(--edge); border-radius: 9px; background: var(--block); box-shadow: 0 4px 0 var(--block-lo); font-weight: 700; padding: 8px 10px; }
+  .b:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--block-lo); }
+  .b[aria-pressed="true"] { border-color: var(--lit); background: #33498a; box-shadow: 0 0 0 2px var(--lit), 0 6px 0 var(--block-lo); }
+  .go { width: 100%; min-height: 58px; font-size: 20px; font-weight: 800; background: var(--lit); border-color: var(--lit-hi); color: var(--ink); box-shadow: 0 4px 0 var(--lit-lo); }
+  .go:active { box-shadow: 0 2px 0 var(--lit-lo); }
+  .go:disabled { background: #2a3a69; border-color: #3c4f86; color: #aebbdf; box-shadow: 0 4px 0 var(--block-lo); cursor: default; }
+  .quiet { min-height: 48px; background: none; border: 0; color: var(--lit-hi); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; padding: 8px 4px; }
+  :focus-visible { outline: 3px solid #bfe0ff; outline-offset: 2px; }
+  .card { background: var(--card); border: 1px solid rgba(160, 182, 235, .22); border-radius: 12px; padding: 14px; margin-top: 12px; }
+  .stack > * + * { margin-top: 8px; }
+  .scene { display: block; width: calc(100% + 2 * var(--pad)); margin: 0 calc(-1 * var(--pad)); height: auto; }
+  .ring { fill: none; stroke: var(--ring); stroke-dasharray: 46 20 90 26; animation: turn 26s linear infinite; }
+  .ring.r2 { animation-duration: 38s; } .ring.r3 { animation-duration: 52s; }
+  @keyframes turn { to { stroke-dashoffset: -364; } }
+  .cell { fill: #16244a; } .lit .cell { fill: url(#gcell); } .dark .cell { fill: #05070d; }
+  .glow { opacity: 0; } .lit .glow { opacity: 1; }
+  .rise .lit .cell { animation: on .7s ease-out both; } .rise .lit .glow { animation: fade 1.2s ease-out both; }
+  .rise .dark .cell { animation: off 1s steps(3, end) both; }
+  .rise .sun { animation: up 1.4s ease-out both; }
+  @keyframes on { from { fill: #16244a; } to { fill: #ffc765; } }
+  @keyframes off { from { fill: #ffb64a; } to { fill: #05070d; } }
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes up { from { transform: translateY(34px); } to { transform: none; } }
+  .hello h1 { font-size: 24px; text-wrap: balance; } .hello svg { flex: 0 1 60px; min-width: 40px; } .hello { padding: calc(14px + env(safe-area-inset-top)) 0 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .field { margin-top: 12px; } .field h2 { margin-bottom: 7px; } .field h2 span { font-weight: 500; color: var(--soft); font-size: 16px; }
+  .letters { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px 7px; }
+  .letters .b { min-height: 48px; padding: 0; font-size: 21px; }
+  .seats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; }
+  .seats .b { padding: 7px 0 5px; font-size: 19px; line-height: 1.1; } .seats svg { display: block; margin: 0 auto 2px; height: 74px; width: auto; max-width: 100%; }
+  .field .go { margin-top: 0; }
+  .notes { margin-top: 14px; font-size: 16px; }
+  .notes p:first-child { font-weight: 700; }
+  .night { display: flex; align-items: center; gap: 12px; padding-top: 12px; min-height: 60px; }
+  .night svg { flex: none; }
+  .night.last { margin-top: 10px; padding: 12px; border-radius: 12px; background: var(--lit); color: var(--ink); }
+  .night.last h1 { font-size: 25px; } .night.last p { font-weight: 600; }
+  #top[hidden] + #err { padding-top: calc(9px + env(safe-area-inset-top)); }
+  .aloud { margin-top: 8px; }
+  .news { width: 100%; margin-top: 10px; min-height: 48px; background: none; box-shadow: none; border-style: dashed; font-weight: 600; font-size: 16px; }
+  .news:active { box-shadow: none; }
+  #newsbox { margin-top: 8px; padding: 11px 13px; border-radius: 9px; background: var(--card); font-weight: 600; } #newsbox:empty { display: none; } #newsbox p + p { margin-top: 4px; }
+  .mates { margin-top: 10px; display: grid; gap: 9px; }
+  .mate { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 62px; text-align: left; padding: 5px 9px 5px 6px; font-weight: 500; }
+  .mate svg { flex: none; width: 34px; height: 46px; }
+  .mate .t { flex: 1; min-width: 0; line-height: 1.22; } .mate .h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; } .mate .h b { font-size: 17px; }
+  .mate .m { display: block; color: var(--soft); font-size: 16px; overflow-wrap: anywhere; }
+  .mate.got .m { display: inline-block; margin-top: 3px; padding: 4px 9px; border-radius: 4px 11px 11px 11px; background: var(--lit-hi); color: var(--ink); font-weight: 700; font-size: 17px; }
+  .mate .st { flex: none; padding-right: 3px; font-size: 15px; font-weight: 700; color: var(--lit-hi); }
+  .mate.new .m { animation: pop .5s ease-out; }
+  @keyframes pop { 0% { transform: scale(.86); } 60% { transform: scale(1.04); } 100% { transform: none; } }
+  .write { margin-top: 13px; scroll-margin: 66px 0 12px; } .write h2 { margin-bottom: 8px; }
+  .lines { display: flex; flex-wrap: wrap; gap: 9px 8px; }
+  .lines .b { flex: 1 1 auto; font-weight: 600; font-size: 16px; line-height: 1.2; padding: 7px 10px; }
+  .type { display: flex; gap: 8px; margin-top: 11px; }
+  .type input { flex: 1; min-width: 0; min-height: 50px; font: inherit; font-size: 17px; color: var(--text); background: #0c1533; border: 2px solid var(--edge); border-radius: 9px; padding: 0 11px; -webkit-appearance: none; appearance: none; }
+  .type input::placeholder { color: #a9b7de; opacity: 1; }
+  .type .b { flex: none; min-width: 74px; background: var(--lit); border-color: var(--lit-hi); color: var(--ink); box-shadow: 0 4px 0 var(--lit-lo); font-weight: 800; }
+  .type .b:disabled { background: #2a3a69; border-color: #3c4f86; color: #aebbdf; box-shadow: 0 4px 0 var(--block-lo); }
+  .count { font-size: 15px; color: var(--soft); margin-top: 6px; }
+  .said { font-weight: 700; overflow-wrap: anywhere; }
+  .ask { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 14px 0 0; }
+  .tag { flex: none; font-size: 15px; font-weight: 700; color: var(--soft); } .tag.last { background: var(--lit); color: var(--ink); border-radius: 6px; padding: 2px 8px; }
+  .stay { display: flex; align-items: center; justify-content: center; gap: 16px; width: 100%; min-height: 122px; margin-top: 12px; font-size: 31px; font-weight: 800; letter-spacing: .02em; }
+  .stay { overflow: hidden; } .stay span + svg { overflow: visible; } .stay svg { width: 52px; height: 88px; } .stay span + svg { width: 100px; height: 76px; }
+  .steal { margin-top: 16px; } .steal h2 { margin-bottom: 8px; font-size: 19px; }
+  .steal .row { display: grid; gap: 10px 9px; }
+  .steal .b { display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 74px; font-size: 19px; font-weight: 800; padding: 6px; }
+  .steal .b svg { width: 36px; height: 56px; flex: none; } .steal .n3 .b { flex-direction: column; gap: 4px; min-height: 112px; } .steal .n3 .b svg { width: 40px; height: 68px; }
+  .mark { width: 26px; height: 26px; border-radius: 50%; background: var(--lit); color: var(--ink); display: none; place-items: center; font-size: 17px; font-weight: 900; line-height: 1; position: absolute; right: 6px; top: 6px; }
+  .stay, .steal .b { position: relative; } [aria-pressed="true"] > .mark { display: grid; }
+  .lock { position: sticky; bottom: 0; margin: 14px calc(-1 * var(--pad)) 0; padding: 0 var(--pad) calc(10px + env(safe-area-inset-bottom)); }
+  .after { margin-top: 14px; color: var(--soft); text-align: center; }
+  .locked { text-align: center; } .locked .b { min-width: 190px; } .locked .c { font-size: 21px; font-weight: 800; min-height: 34px; }
+  .ready { width: 100%; margin-top: 14px; padding: 24px 18px; min-height: 132px; border-color: var(--lit); background: var(--card); font-size: 19px; line-height: 1.35; }
+  .ready b { display: block; font-size: 25px; margin-bottom: 7px; color: var(--lit-hi); }
+  .shut { width: 100%; margin-top: 12px; }
+  .dawn-now { display: flex; align-items: center; gap: 14px; }
+  .big { flex: none; font-size: 54px; line-height: 1; font-weight: 800; color: var(--lit); font-variant-numeric: tabular-nums; text-align: center; min-width: 84px; }
+  .big small { display: block; font-size: 15px; font-weight: 600; color: var(--soft); margin-top: 3px; }
+  .big.none { color: var(--text); }
+  .told { font-size: 20px; line-height: 1.4; font-weight: 700; } .told p + p { margin-top: 5px; }
+  .sofar { display: flex; justify-content: space-between; align-items: baseline; font-size: 18px; } .sofar b { font-size: 28px; font-variant-numeric: tabular-nums; }
+  .total { font-size: 66px; line-height: 1; font-weight: 800; color: var(--lit); font-variant-numeric: tabular-nums; }
+  .bars { display: flex; align-items: flex-end; gap: 6px; margin-top: 12px; }
+  .bars li { flex: 1 1 0; min-width: 0; max-width: 40px; text-align: center; font-size: 15px; line-height: 1.2; }
+  .bars i { display: block; margin: 3px 0 0; background: var(--lit); border-radius: 4px 4px 0 0; min-height: 3px; }
+  .bars b { font-variant-numeric: tabular-nums; } .bars span { display: block; border-top: 2px solid var(--edge); padding-top: 4px; color: var(--soft); }
+  .list li { padding: 8px 0; border-top: 1px solid rgba(160, 182, 235, .2); } .list li:first-child { border-top: 0; padding-top: 2px; }
+  .list .q { overflow-wrap: anywhere; }
+  .rules li { padding: 7px 0; border-top: 1px solid rgba(160, 182, 235, .2); } .rules li:first-child { border-top: 0; padding-top: 2px; }
+  details { margin-top: 12px; } summary { min-height: 48px; display: flex; align-items: center; font-weight: 700; cursor: pointer; list-style: none; } summary::-webkit-details-marker { display: none; }
+  summary::before { content: "+"; width: 26px; font-size: 24px; font-weight: 500; line-height: 1; color: var(--lit-hi); } details[open] summary::before { content: "\2013"; }
+  details.card { padding: 2px 14px; } details .rules, details .list { padding-bottom: 10px; }
+  @media (max-height: 600px) {
+    .ask { padding-top: 9px; } .stay { min-height: 84px; margin-top: 8px; } .stay svg { height: 66px; } .stay span + svg { height: 58px; }
+    .steal { margin-top: 12px; } .steal h2 { margin-bottom: 5px; } .steal .b { min-height: 60px; } .steal .b svg { height: 46px; } .steal .n3 .b { min-height: 92px; } .steal .n3 .b svg { height: 54px; }
+    .after { margin-top: 9px; } .lock { margin-top: 9px; }
+  }
+  @media (max-height: 480px) { .stay { min-height: 62px; } .stay svg { height: 50px; } .stay span + svg { height: 44px; } .steal { margin-top: 8px; } .after { margin-top: 7px; } .lock { margin-top: 7px; } }
+  @media (max-width: 350px) {
+    .hello h1 { font-size: 22px; }
+    :root { --pad: 11px; } .letters { grid-template-columns: repeat(4, 1fr); } #top { gap: 8px; } .who { font-size: 16px; } .clock { min-width: 50px; padding: 0 6px; }
+    .stay { font-size: 27px; } .big { font-size: 46px; min-width: 70px; } .told { font-size: 19px; }
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div id="sky" aria-hidden="true"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+  <radialGradient id="gwarm"><stop offset="0" stop-color="#ffb347" stop-opacity=".75"/><stop offset=".45" stop-color="#ff9d3c" stop-opacity=".25"/><stop offset="1" stop-color="#ff9d3c" stop-opacity="0"/></radialGradient>
+  <radialGradient id="gmoon"><stop offset="0" stop-color="#dfe8ff" stop-opacity=".5"/><stop offset="1" stop-color="#dfe8ff" stop-opacity="0"/></radialGradient>
+  <linearGradient id="gcell" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe0a0"/><stop offset="1" stop-color="#ffb03e"/></linearGradient>
+  <linearGradient id="gsea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--sea-a)"/><stop offset=".62" style="stop-color:var(--sea-b)"/><stop offset="1" style="stop-color:var(--sea-b);stop-opacity:0"/></linearGradient>
+</defs></svg>
+<div class="page">
+  <div id="bar"><header id="top" hidden></header><p id="err" role="alert" hidden></p></div>
+  <main id="main"></main>
+</div>
+<div id="say" class="sr" role="status" aria-live="polite"></div>
+
+<script src="night-rules.js"></script>
+<script src="night-net.js"></script>
+<script>
+(function() {
+  "use strict";
+  var N = window.NightNet, q = new URLSearchParams(location.search), R = window.NightRules, $ = function(id) {
+    return document.getElementById(id);
+  }, main = $("main"), topBar = $("top"), err = $("err");
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function(c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  var COL = { 1: ["#E0703F", "#ea9b79", "#7a3a1e"], 2: ["#22A67E", "#64c1a5", "#125a44"], 3: ["#3F8FE8", "#79b1ef", "#214d80"], 4: ["#8C78E6", "#aea0ee", "#4b407d"], 5: ["#D9A21B", "#e4be5f", "#765810"] };
+  function robotG(s) {
+    var c = COL[s];
+    return '<rect x="27" y="22" width="18" height="4" fill="#5a6480"/><rect x="28" y="4" width="16" height="18" rx="3" fill="' + c[0] + '"/><rect x="31" y="7" width="10" height="11" rx="2" fill="#fff1cf"/><rect x="1" y="41" width="7" height="17" rx="2" fill="' + c[2] + '"/><rect x="64" y="41" width="7" height="17" rx="2" fill="' + c[2] + '"/><rect x="7" y="26" width="58" height="42" rx="5" fill="' + c[1] + '"/><rect x="7" y="26" width="58" height="6" rx="3" fill="#fff" opacity=".28"/><rect x="13" y="37" width="46" height="21" rx="2.5" fill="#141a2b"/><rect x="21" y="42" width="8" height="11" rx="1.5" fill="#e9f7ff"/><rect x="43" y="42" width="8" height="11" rx="1.5" fill="#e9f7ff"/><rect x="26" y="68" width="20" height="4" fill="#454d63"/><rect x="6" y="75" width="9" height="25" rx="2" fill="' + c[2] + '"/><rect x="57" y="75" width="9" height="25" rx="2" fill="' + c[2] + '"/><rect x="20" y="105" width="11" height="10" fill="#454d63"/><rect x="41" y="105" width="11" height="10" fill="#454d63"/><rect x="17" y="113" width="17" height="8" rx="2" fill="' + c[2] + '"/><rect x="38" y="113" width="17" height="8" rx="2" fill="' + c[2] + '"/><rect x="15" y="72" width="42" height="34" rx="3.5" fill="' + c[0] + '"/><rect x="24" y="76" width="24" height="24" rx="3" fill="#efe8da"/><text x="36" y="95" text-anchor="middle" font-size="20" font-weight="800" fill="#10182f">' + s + "</text>";
+  }
+  function robot(s) {
+    return '<svg viewBox="0 0 72 122" aria-hidden="true" focusable="false">' + robotG(s) + "</svg>";
+  }
+  var CELLS = (function() {
+    function at(u, v) {
+      var l = 17 - 12 * v, r = 113 + 12 * v;
+      return (l + (r - l) * u).toFixed(1) + "," + (9 + 58 * v).toFixed(1);
+    }
+    for (var out = "", i = 0; i < 6; i++) {
+      var a = i % 3 / 3 + 0.02, b = (i % 3 + 1) / 3 - 0.02, c = i < 3 ? 0.04 : 0.53, d = i < 3 ? 0.47 : 0.96;
+      out += '<polygon class="cell" points="' + [at(a, c), at(b, c), at(b, d), at(a, d)].join(" ") + '"/>';
+    }
+    return out;
+  })();
+  function panelG(state) {
+    return '<g class="' + state + '"><ellipse class="glow" cx="65" cy="42" rx="98" ry="66" fill="url(#gwarm)"/><rect x="59" y="62" width="12" height="26" fill="#8d95a8"/><polygon points="34,88 96,88 102,97 28,97" fill="#cbb993"/><polygon points="13,3 117,3 130,73 0,73" fill="#3a5c9e"/><polygon points="17,7 113,7 125,69 5,69" fill="#0d1730"/>' + CELLS + "</g>";
+  }
+  function panel(state) {
+    return '<svg viewBox="0 0 130 98" aria-hidden="true" focusable="false">' + panelG(state) + "</svg>";
+  }
+  var PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+  function die(n) {
+    return '<svg width="56" height="56" viewBox="0 0 56 56" role="img" aria-label="Die: ' + n + '"><rect x="2" y="5" width="52" height="50" rx="9" fill="#c9bfa9"/><rect x="2" y="1" width="52" height="50" rx="9" fill="#f9f4ea"/>' + PIPS[n].map(function(p) {
+      return '<circle cx="' + (15 + 13 * (p % 3)) + '" cy="' + (13 + 13 * Math.floor(p / 3)) + '" r="4.8" fill="#1a2440"/>';
+    }).join("") + "</svg>";
+  }
+  function slab(y, rx, ry, t, name) {
+    var c = 187.5, k = ry * 0.4, m = rx * 0.74, p = function(a) {
+      return a.map(function(v) {
+        return c + v[0] + "," + (y + v[1]);
+      }).join(" ");
+    };
+    return '<polygon points="' + p([[-rx, -k], [-rx, k], [-m, ry], [m, ry], [rx, k], [rx, -k], [rx, k + t], [m, ry + t], [-m, ry + t], [-rx, k + t]]) + '" style="fill:var(--' + name + '-side)"/><polygon points="' + p([[-rx, -k], [-m, -ry], [m, -ry], [rx, -k], [rx, k], [m, ry], [-m, ry], [-rx, k]]) + '" style="fill:var(--' + name + ')"/>';
+  }
+  var STARS = [[22, 20, 1.3], [58, 46, 1], [96, 14, 1.5], [131, 38, 1], [170, 12, 1.2], [203, 48, 1], [236, 22, 1.5], [268, 56, 1], [352, 66, 1.2], [14, 70, 1], [146, 66, 1.1]].map(function(a) {
+    return '<circle cx="' + a[0] + '" cy="' + a[1] + '" r="' + a[2] + '" fill="#eef2ff" opacity=".85"/>';
+  }).join("");
+  function island(o) {
+    var H = o.h || 170, y = H - 52, sky = o.dawn ? '<g class="sun"><circle cx="300" cy="' + (y - 34) + '" r="86" fill="url(#gwarm)"/><circle cx="300" cy="' + (y - 34) + '" r="21" fill="#fff0c4"/></g>' : o.bare ? "" : STARS + '<circle cx="322" cy="32" r="40" fill="url(#gmoon)"/><circle cx="322" cy="32" r="13" fill="#eef2ff"/>', seats = o.seats || [], k = o.k || 0.62, step = Math.min(58, 230 / Math.max(1, seats.length)), h = '<svg class="scene' + (o.rise ? " rise" : "") + '" viewBox="0 0 375 ' + H + '" role="img" aria-label="' + esc(o.label || "The island") + '">' + sky + '<rect x="0" y="' + (y - 20) + '" width="375" height="' + (H - y + 20) + '" fill="url(#gsea)"/><ellipse class="ring r3" cx="187.5" cy="' + (y + 14) + '" rx="206" ry="42" stroke-width="1.2" opacity=".35"/><ellipse class="ring r2" cx="187.5" cy="' + (y + 13) + '" rx="184" ry="34" stroke-width="1.6" opacity=".5"/><ellipse class="ring" cx="187.5" cy="' + (y + 12) + '" rx="163" ry="27" stroke-width="2" opacity=".7"/>' + slab(y + 12, 148, 19, 5, "wet") + slab(y + 5, 134, 17, 6, "sand") + slab(y - 3, 119, 15, 6, "bone");
+    return o.panel && (h += '<g transform="translate(176,' + (y - 97) + ') scale(1.03)">' + panelG(o.panel) + "</g>"), seats.forEach(function(s, i) {
+      var x = o.panel ? 116 : 187.5 + (i - (seats.length - 1) / 2) * step;
+      h += '<ellipse cx="' + x + '" cy="' + (y + 1) + '" rx="' + 32 * k + '" ry="5" fill="#2a2440" opacity=".28"/><g transform="translate(' + (x - 36 * k) + "," + (y + 1 - 121 * k) + ") scale(" + k + ')">' + robotG(s) + "</g>" + (s === o.me ? '<text x="' + x + '" y="' + (y + 13.5) + '" text-anchor="middle" font-size="14" font-weight="800" fill="#1a1430">you</text>' : "");
+    }), h + "</svg>";
+  }
+  var MARK = '<span class="mark" aria-hidden="true">✓</span>';
+  function seat(s) {
+    return '<span class="seat c' + s + '">Seat ' + s + "</span>";
+  }
+  function list(a, f) {
+    return a = a.map(f || String), a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
+  }
+  function nightName(n) {
+    return n === 0 ? "Practice night" : "Night " + n;
+  }
+  function points(n) {
+    return n + (n === 1 ? " point" : " points");
+  }
+  function plain(html) {
+    var d = document.createElement("div");
+    return d.innerHTML = html.replace(/<\/p>/g, " </p>"), d.textContent.replace(/\s+/g, " ").trim();
+  }
+  function rules(v) {
+    return '<ul class="rules">' + R.ruleCard(void 0).map(function(l) {
+      return "<li>" + esc(l) + "</li>";
+    }).join("") + "</ul>";
+  }
+  function rulesFold(v) {
+    return '<details class="card"><summary>The rules</summary>' + rules(v) + "</details>";
+  }
+  function roundName(n) {
+    return nightName(n);
+  }
+  function place(o) {
+    return island(o);
+  }
+  function told(r, pressed2) {
+    var out = [];
+    if (r.tapped || out.push(pressed2 ? "Your choice did not reach the projector in time, so you stayed." : "You did not lock in a choice, so you stayed."), r.by.length ? out.push(list(r.by, seat) + " robbed you. Your panel gave you 0.") : out.push(r.took ? "Your panel worked. It gave you " + r.panel + "." : "Your panel worked. You got " + r.panel + "."), r.from) {
+      var more = r.took >= R.RULES.TAKE ? "" : r.took === R.RULES.TAKE / 2 ? " Someone else robbed " + seat(r.from) + " too." : " Two or more others robbed " + seat(r.from) + " too.";
+      out.push("You took " + r.took + " from " + seat(r.from) + "." + more);
+    }
+    return out.map(function(x) {
+      return "<p>" + x + "</p>";
+    }).join("");
+  }
+  function resultOf(v, r) {
+    return told(r, pressed(v, r.n) || r.n === v.night && !!v.myAct);
+  }
+  function lastNight(v) {
+    var n = v.night - 1, r = v.history.filter(function(h) {
+      return h.n === n;
+    })[0] || seen[n];
+    return r ? "<p>" + (n ? "Last night you got " + r.pts + "." : "On the practice night you got " + r.pts + ". It does not count.") + "</p>" + resultOf(v, r) + (n ? "<p>You have " + points(v.total) + " now.</p>" : "") : n ? "<p>Your result is not here yet.</p>" : "<p>The practice night does not count.</p>";
+  }
+  var pick = { t: null, s: null }, choosing = !1, to = null, toNight = null, sel = null, shown = !1, selNight = null, seen = {}, resent = !1, moving = !1, hadSeat = !1, cur = null, cache = {}, heard = {}, steadyTop = null, quietUntil = 0, lastErr = null, stepNow = null, stale = null, disk;
+  try {
+    disk = window.localStorage, disk.setItem("night-test", "1"), disk.removeItem("night-test");
+  } catch {
+    disk = N.memStorage();
+  }
+  if (!R) {
+    main.innerHTML = island({ h: 150, seats: [1, 2, 3, 4] }) + '<div class="card stack"><h1>This game does not exist.</h1><p>Scan the code on the board again.</p></div>';
+    return;
+  }
+  if (!N.ok) {
+    main.innerHTML = island({ h: 150, seats: [1, 2, 3, 4] }) + '<div class="card stack"><h1>This page cannot open here</h1><p>Scan the code on the board again. Use Safari or Chrome.</p></div>';
+    return;
+  }
+  var phone = new (N.forGame(R)).Phone({ store: N.pickStore(location), storage: disk, pin: q.get("b") || void 0, slot: q.get("slot") || void 0, onChange: function() {
+    render();
+  } }), NOTE = "night-lock" + (q.get("slot") ? "-" + q.get("slot") : "");
+  function noted() {
+    try {
+      return JSON.parse(disk.getItem(NOTE) || "null") || {};
+    } catch {
+      return {};
+    }
+  }
+  function pressed(v, n) {
+    var a = noted();
+    return !!v.me && a.who === v.me.table + v.me.seat && a.n === n;
+  }
+  function mayAct(v) {
+    return !v.acting && v.stage === "act" && !v.myAct;
+  }
+  function lockIn() {
+    var v = phone.view();
+    if (!(!sel || !mayAct(v))) {
+      try {
+        disk.setItem(NOTE, JSON.stringify({ who: v.me.table + v.me.seat, n: v.night, a: sel, at: Date.now() }));
+      } catch {
+      }
+      resent = !0, stale = null, phone.act(sel);
+    }
+  }
+  function say(t) {
+    var s = $("say");
+    s.textContent = "", setTimeout(function() {
+      s.textContent = t;
+    }, 60);
+  }
+  function put(id, html) {
+    return cache[id] === html ? !1 : (cache[id] = html, $(id).innerHTML = html, !0);
+  }
+  function text(el, t) {
+    el.textContent !== t && (el.textContent = t);
+  }
+  var S = {
+    pick: {
+      build: function() {
+        return '<div class="hello"><h1>' + esc(R.name) + "</h1>" + (choosing ? '<button class="quiet" data-do="back">Go back</button>' : '<svg width="60" height="40" viewBox="36 0 60 40" aria-hidden="true"><circle cx="48" cy="8" r="1.2" fill="#eef2ff"/><circle cx="42" cy="30" r="1" fill="#eef2ff"/><circle cx="76" cy="20" r="20" fill="url(#gmoon)"/><circle cx="76" cy="20" r="11" fill="#eef2ff"/></svg>') + '</div><div class="field"><h2>Your table</h2><div class="letters" role="group" aria-label="Table letter">' + N.LETTERS.map(function(t) {
+          return '<button class="b" data-do="table" data-v="' + t + '" aria-label="Table ' + t + '">' + t + "</button>";
+        }).join("") + '</div></div><div class="field"><h2>Your seat <span>Agree on the numbers at your table.</span></h2><div class="seats" role="group" aria-label="Seat number">' + [1, 2, 3, 4, 5].map(function(s) {
+          return '<button class="b" data-do="seat" data-v="' + s + '" aria-label="Seat ' + s + '">' + robot(s) + s + "</button>";
+        }).join("") + '</div></div><div class="field"><button class="b go" id="join" data-do="join">Join</button></div><div class="notes stack"><p>No names. Your seat is your raffle ticket number.</p><p class="soft">Whispers are private at your table. Your professor can read them after class, and they are deleted the same day.</p></div>' + place({ h: 112, bare: !0 });
+      },
+      update: function() {
+        main.querySelectorAll("[data-do=table]").forEach(function(b) {
+          b.setAttribute("aria-pressed", String(b.dataset.v === pick.t));
+        }), main.querySelectorAll("[data-do=seat]").forEach(function(b) {
+          b.setAttribute("aria-pressed", String(b.dataset.v === pick.s));
+        }), $("join").disabled = moving || !(pick.t && pick.s), text($("join"), moving ? "Joining…" : pick.t && pick.s ? "Join table " + pick.t + ", seat " + pick.s : "Join");
+      }
+    },
+    waiting: { build: function() {
+      return note("Wait for the board", "The game has not opened yet. Keep this page open.", "If this takes long, scan the code on the board again.", !0);
+    } },
+    joining: { build: function(v) {
+      return note("Taking your seat", "Table " + v.me.table + ", seat " + v.me.seat + ". One moment.", "", !0);
+    } },
+    taken: { build: function(v) {
+      return note("Seat " + v.me.seat + " is taken", "Another phone at table " + v.me.table + " has seat " + v.me.seat + ".", "Look at your table's numbers, then pick a free seat.") + '<div class="field"><button class="b go" data-do="change">Pick another seat</button></div>';
+    } },
+    alone: { build: function(v) {
+      return note("You are the first at table " + v.me.table, "A table needs at least two players.", "Wait for your tablemates to join table " + v.me.table + ". If you sit alone, move to another table.", !0, [v.me.seat]);
+    } },
+    late: { build: function(v) {
+      return note("The game started without this seat", "Seat " + v.me.seat + " was not in the game at table " + v.me.table + " when night 1 began.", "Watch with a table near you.");
+    } },
+    lobby: {
+      build: function(v) {
+        return '<div id="pic"></div><div class="stack"><h1>You are in</h1><p id="mates"></p><p><b>Read the rules. Then wait for the practice night.</b></p></div><div class="card">' + rules(v) + "</div>" + change();
+      },
+      update: function(v) {
+        var all = v.mates.concat(v.me.seat).sort();
+        put("pic", place({ h: 150, seats: all, me: v.me.seat, label: "Robots at your table: seats " + list(all) })), put("mates", "With you at table " + v.me.table + ": " + list(v.mates, seat) + ".");
+      }
+    },
+    talk: {
+      build: function(v) {
+        (v.mates.indexOf(to) < 0 || toNight !== v.night) && (to = v.mates.length === 1 ? v.mates[0] : null), toNight = v.night;
+        var six = v.die === R.RULES.DIE, head = v.last ? '<div class="night last">' + (v.die ? die(v.die) : "") + "<div><p>" + nightName(v.night) + (six ? ". The die rolled a six." : "") + "</p><h1>" + (v.called ? "Class time is up. " : "") + "Tonight is the last night.</h1></div></div>" : '<div class="night">' + (v.die ? die(v.die) : "") + "<div><h1>" + (v.practice ? "Practice night: it does not count" : nightName(v.night)) + "</h1>" + (v.die ? "<p>The die rolled a " + v.die + ". Not a six.</p>" : "") + "</div></div>";
+        return head + '<p class="aloud"><b>Talk out loud.</b> <span class="soft">You can also whisper once to each tablemate.</span></p>' + (v.night >= 1 ? '<button class="b news" id="news" data-do="show" aria-controls="newsbox"></button><div id="newsbox"></div>' : "") + '<div class="mates">' + v.mates.map(function(s) {
+          return '<button class="b mate" id="m' + s + '" data-do="to" data-v="' + s + '">' + robot(s) + '<span class="t"><span class="h"><b>Seat ' + s + '</b><span class="st"></span></span><span class="m"></span></span></button>';
+        }).join("") + '</div><section class="write" id="write" aria-label="Whisper"><h2 id="wh"></h2><p id="done" class="said"></p><div id="compose"><div class="lines">' + R.LINES.map(function(l) {
+          return '<button class="b" data-do="line" data-v="' + l.id + '">' + esc(l.text) + "</button>";
+        }).join("") + "</div>" + (v.typed ? '<form class="type" id="form"><label class="sr" for="typed">Type your own whisper</label><input id="typed" type="text" maxlength="' + R.MAX_TEXT + '" placeholder="Or type your own" autocomplete="off" enterkeyhint="send"><button class="b" id="send" type="submit">Send</button></form><p class="count" id="count"></p>' : "") + '</div></section><div id="old"></div>' + rulesFold(v);
+      },
+      update: function(v) {
+        if ($("news") && (text($("news"), shown ? "Hide my last night" : "Show my last night"), $("news").setAttribute("aria-expanded", String(shown)), put("newsbox", shown ? lastNight(v) : "")), v.mates.forEach(function(s) {
+          var b = $("m" + s);
+          if (b) {
+            var got = v.inbox.filter(function(w) {
+              return w.from === s && w.night === v.night;
+            })[0];
+            b.setAttribute("aria-pressed", String(to === s)), b.classList.toggle("got", !!got), text(b.querySelector(".m"), got ? "“" + got.text + "”" : "No whisper to you yet"), text(b.querySelector(".st"), v.sending[s] ? "Sending" : v.sent[s] ? "✓ Sent" : "Whisper");
+            var id = v.night + ">" + s;
+            got && !heard[id] && (heard[id] = !0, b.classList.add("new"), say("Seat " + s + " whispers: " + got.text));
+          }
+        }), $("write").hidden = !to, to) {
+          var done = v.sent[to], busy = !!v.sending[to];
+          put("wh", (done ? "You whispered to " : "Tap a line to send it to ") + seat(to)), $("done").hidden = !done, text($("done"), done ? "“" + done + "”" : ""), $("compose").hidden = !!done, main.querySelectorAll("[data-do=line]").forEach(function(b) {
+            b.disabled = busy;
+          }), counter(busy);
+        }
+        put("old", old(v, v.inbox.filter(function(w) {
+          return w.night < v.night;
+        }), "Whispers from earlier nights"));
+      }
+    },
+    act: {
+      build: function(v) {
+        var n = v.mates.length;
+        return '<div class="ask"><h1>Stay or steal?</h1><span class="tag' + (v.last ? " last" : "") + '">' + (v.last ? "Last night" : v.practice ? "Practice" : nightName(v.night)) + '</span></div><button class="b stay" data-do="act" data-v="STAY">' + robot(v.me.seat) + "<span>STAY</span>" + panel("lit") + MARK + '</button><div class="steal"><h2>Steal from</h2><div class="row n' + n + '" style="grid-template-columns:repeat(' + (n === 3 ? 3 : n === 1 ? 1 : 2) + ',minmax(0,1fr))">' + v.mates.map(function(s) {
+          return '<button class="b" data-do="act" data-v="STEAL:' + s + '">' + robot(s) + "<span>Seat " + s + "</span>" + MARK + "</button>";
+        }).join("") + '</div></div><p class="after">If you do not press Lock it in, you stay.</p><div class="lock"><button class="b go" id="lock" data-do="lock"></button></div>' + tail(v);
+      },
+      update: function(v) {
+        S.act.pick(v);
+      },
+      pick: function() {
+        main.querySelectorAll("[data-do=act]").forEach(function(b) {
+          b.setAttribute("aria-pressed", String(b.dataset.v === sel));
+        }), $("lock").disabled = !sel, text($("lock"), sel ? "Lock it in" : "Pick one");
+      }
+    },
+    locked: {
+      build: function(v) {
+        return island({ h: 206, seats: [v.me.seat], k: 0.95, panel: "lit", label: "Your robot and your panel at night" }) + '<div class="card stack locked"><h1 id="how"></h1><p id="hid"></p><p class="c" id="mine"></p><button class="b" data-do="show" id="show"></button></div>' + tail(v);
+      },
+      update: function(v) {
+        var a = v.myAct || sel, m = /^STEAL:(\d)/.exec(a || ""), how = v.myAct ? "✓ Locked in" : "Sending your choice…";
+        $("how").textContent !== how && (text($("how"), how), say(v.myAct ? "Locked in." : "Sending your choice.")), text($("hid"), shown ? "Your choice:" : v.myAct ? "Your choice is hidden. Wait for the morning." : "Your choice is hidden. Keep this page open."), put("mine", shown ? m ? "Steal from " + seat(m[1]) : "Stay" : ""), $("mine").hidden = !shown, text($("show"), shown ? "Hide my choice" : "Show my choice");
+      }
+    },
+    dawn: {
+      build: function(v) {
+        var r = v.result;
+        return r ? shown ? island({ h: 206, seats: [v.me.seat], k: 0.95, panel: r.panel ? "lit" : "dark", dawn: !0, rise: !0, label: r.panel ? "Your panel is lit" : "Your panel is dark" }) + '<div class="card"><div class="dawn-now"><div class="big' + (r.pts ? "" : " none") + '">' + r.pts + '<small>tonight</small></div><div class="told" id="told">' + resultOf(v, r) + '</div></div></div><div class="card sofar" id="sofar">' + (v.practice ? "<span>Practice points don't count.</span>" : "<span>Your points</span><b>" + v.total + "</b>") + '</div><button class="b shut" data-do="show">Hide my result</button>' + tail(v) : island({ h: 206, seats: [v.me.seat], k: 0.95, dawn: !0, label: "Morning on the island" }) + '<button class="b ready" id="ready" data-do="show"><b>Your result is ready.</b>Hold your phone close and tap to see it.</button>' + rulesFold(v) : island({ h: 206, seats: [v.me.seat], k: 0.95, dawn: !0, label: "Morning is coming" }) + '<div class="card stack"><h1>Morning is coming</h1><p>Your result is on its way.</p></div>';
+      }
+    },
+    end: {
+      build: function(v) {
+        var robbed = v.history.filter(function(h) {
+          return h.by.length;
+        }), sum = v.history.map(function(h) {
+          return "Night " + h.n + ": " + points(h.pts);
+        }).join(", ");
+        return island({ h: 150, seats: [v.me.seat].concat(v.mates).sort(), me: v.me.seat, dawn: !0, label: "Morning on the island. The game is over." }) + '<div class="card" id="total"><h2>The game is over. You have</h2><p class="total">' + v.total + "</p><h2>" + (v.total === 1 ? "raffle ticket" : "raffle tickets") + '</h2><p style="margin-top:10px">Your ticket number is <span class="seat c' + v.me.seat + '">' + v.me.table + v.me.seat + '</span></p></div><div class="card"><h2>Your points each night</h2><ol class="bars" aria-label="' + sum + '">' + v.history.map(function(h) {
+          return '<li aria-hidden="true"><b>' + h.pts + '</b><i style="' + (h.pts ? "height:" + h.pts * 8 + "px" : "background:none") + '"></i><span>' + h.n + "</span></li>";
+        }).join("") + '</ol></div><div class="card"><h2 style="margin-bottom:8px">Who robbed you</h2>' + (robbed.length ? '<ul class="list" id="robbed">' + robbed.map(function(h) {
+          return "<li>Night " + h.n + ": " + list(h.by, seat) + "</li>";
+        }).join("") + "</ul>" : '<p id="robbed">Nobody robbed you.</p>') + "</div>" + tail(v);
+      }
+    }
+  };
+  function note(title, a, b, wait, seats) {
+    return place({ h: 170, seats: seats || [1, 2, 3, 4], label: "The island at night" }) + '<div class="card stack"><h1>' + esc(title) + "</h1><p>" + esc(a) + "</p>" + (b ? '<p class="soft">' + esc(b) + "</p>" : "") + "</div>" + (wait ? change() : "");
+  }
+  function change() {
+    return '<p style="margin-top:6px"><button class="quiet" data-do="change">Wrong table or seat? Change it</button></p>';
+  }
+  function old(v, w, title) {
+    if (!w.length) return "";
+    var end = v.stage === "end";
+    return (end ? '<details class="card" id="heard"><summary>' + title + '</summary><ul class="list">' : '<div class="card"><h2 style="margin-bottom:6px">' + title + '</h2><ul class="list">') + w.slice().sort(function(a, b) {
+      return b.night - a.night;
+    }).map(function(x) {
+      return '<li><span class="soft">' + roundName(x.night) + "</span> " + seat(x.from) + ' <span class="q">“' + esc(x.text) + "”</span></li>";
+    }).join("") + "</ul>" + (end ? "</details>" : "</div>");
+  }
+  function tail(v) {
+    return '<div id="tail">' + old(v, v.inbox, "Whispers to you") + "</div>" + rulesFold(v);
+  }
+  function counter(busy) {
+    var i = $("typed");
+    if (i) {
+      var n = i.value.length;
+      $("send").disabled = busy || !i.value.trim(), i.readOnly = busy, text($("count"), n ? n + " of " + R.MAX_TEXT + " characters" : "Up to " + R.MAX_TEXT + " characters");
+    }
+  }
+  function header(v, screen) {
+    topBar.hidden = !v.me || screen === "pick", !topBar.hidden && ((!$("clock") || cache.who !== v.me.table + v.me.seat) && (cache.who = v.me.table + v.me.seat, topBar.innerHTML = '<span class="num c' + v.me.seat + '" aria-hidden="true">' + v.me.seat + '</span><div class="who">Table ' + v.me.table + "<small>Seat " + v.me.seat + '</small></div><div class="clock" id="clock"><span id="left"></span><small>s</small></div>'), clock(v, screen));
+  }
+  function clock(v, screen) {
+    var c = $("clock");
+    if (c) {
+      var on = v.left !== null && v.left !== void 0 && (screen === "talk" || screen === "act" || screen === "locked" || screen === "wait");
+      c.hidden = !on, on && (text($("left"), v.paused ? "Paused" : String(v.left)), c.classList.toggle("paused", !!v.paused), c.classList.toggle("hurry", !v.paused && v.left <= 5 && screen !== "locked" && screen !== "wait"));
+    }
+  }
+  function screenOf(v) {
+    return choosing || moving || v.stage === "pick" ? "pick" : v.stage === "act" && (v.myAct || v.acting) ? "locked" : v.stage;
+  }
+  function render() {
+    if (phone) {
+      var v = phone.view();
+      if (v.night !== selNight && (selNight = v.night, sel = null), mayAct(v) && !resent) {
+        resent = !0;
+        var was = noted();
+        pressed(v, v.night) && Date.now() - was.at < 12e4 && (sel = was.a, phone.act(sel), v = phone.view());
+      }
+      v.result && (seen[v.night] = v.result), hadSeat && !v.me && !moving && (pick.s = null, choosing = !1), hadSeat = !!v.me;
+      var scr = screenOf(v), key = [scr + "", scr === "pick" ? choosing : v.night, v.me && scr !== "pick" ? v.me.table + v.me.seat : ""].join("|");
+      scr === "dawn" && (key += v.result ? "|r" + (shown ? "|open" : "") : ""), (scr === "talk" || scr === "act") && (key += "|" + v.mates.join("")), scr === "end" && (key += "|" + v.history.length + "|" + v.total), (scr === "locked" || scr === "wait" || scr === "dawn" || scr === "end") && (key += "|" + v.inbox.length), scr !== "act" && scr !== "locked" && scr !== "dawn" && (sel = null), v.night < 0 && v.stage !== "waiting" && (heard = {}, toNight = null, seen = {}, noted().who && disk.removeItem(NOTE)), header(v, scr);
+      var step = scr === "pick" ? cur && stepNow : [scr === "locked" ? "act" : scr, v.night].join();
+      step !== stepNow && /did not send/.test(v.error || "") && (stale = v.error), stepNow = step, stale !== v.error && (stale = null);
+      var e = v.error && !stale && !/did not reach/.test(v.error) ? v.error : null;
+      if (e !== lastErr && (lastErr = e, err.hidden = !e, text(err, e ? e.replace(/([^.!?])$/, "$1.") : "")), key !== cur) {
+        var before = cur && cur.split("|"), fresh = !before || before[0] !== key.split("|")[0] || before[1] !== key.split("|")[1];
+        fresh && shown && (shown = !1, key = key.replace("|open", "")), cur = key, steadyTop = null;
+        var who = cache.who;
+        cache = { who };
+        var open = !fresh && [].map.call(main.querySelectorAll("details"), function(d) {
+          return d.open;
+        }), typed = !fresh && $("typed") ? $("typed").value : "", at = document.activeElement === $("typed") && typed;
+        document.body.classList.toggle("dawn", scr === "dawn" || scr === "end"), document.querySelector("meta[name=theme-color]").content = scr === "dawn" || scr === "end" ? "#4f79b3" : "#0a1230", main.innerHTML = S[scr].build(v), typed && $("typed") && ($("typed").value = typed, at && $("typed").focus()), open && [].forEach.call(main.querySelectorAll("details"), function(d, i) {
+          d.open = !!open[i];
+        }), fresh ? (window.scrollTo(0, 0), announce(v, scr)) : scr === "dawn" && announce(v, scr);
+      }
+      if (S[scr].update && S[scr].update(v), scr === "talk") {
+        var y = to ? $("write").offsetTop : null;
+        y !== null && steadyTop !== null && Math.abs(y - steadyTop) > 8 && (quietUntil = Date.now() + 450), steadyTop = y;
+      }
+    }
+  }
+  function announce(v, scr) {
+    var t = { waiting: "Wait for the board.", lobby: "You are in. Read the rules, then wait for the practice night." }[scr];
+    scr === "talk" && (t = (v.practice ? "Practice night. It does not count." : nightName(v.night) + ".") + (v.die ? " The die rolled a " + v.die + "." : "") + (v.last ? (v.called ? " Class time is up." : "") + " Tonight is the last night." : "") + " Talk out loud."), scr === "act" && (t = "Stay or steal? Pick one, then lock it in."), scr === "dawn" && (t = v.result ? shown ? plain($("told").innerHTML) + (v.practice ? " Practice points don't count." : " Your points: " + v.total + ".") : "Your result is ready. Tap to see it." : "Morning is coming."), scr === "end" && (t = "The game is over. You have " + v.total + " raffle tickets."), t && say(t.trim());
+  }
+  function join() {
+    var v = phone.view();
+    if (v.me && v.me.table === pick.t && v.me.seat === pick.s && v.stage !== "taken") {
+      choosing = !1;
+      return;
+    }
+    moving = !0, to = null, phone.join(pick.t, pick.s).catch(function() {
+    }).then(function() {
+      moving = choosing = !1, render();
+    });
+  }
+  function whisper(m) {
+    return stale = null, to ? phone.whisper(to, m) : Promise.resolve(!1);
+  }
+  document.addEventListener("click", function(e) {
+    var b = e.target.closest && e.target.closest("[data-do]");
+    if (!(!b || b.disabled || moving)) {
+      var d = b.dataset.do, x = b.dataset.v;
+      if (d === "table" && (pick.t = x), d === "seat" && (pick.s = x), d === "join" && pick.t && pick.s && join(), d === "change") {
+        var m = phone.view().me;
+        pick = { t: m ? m.table : null, s: null }, choosing = !0;
+      }
+      d === "back" && (choosing = !1), d === "to" && (to = x), d === "line" && Date.now() > quietUntil && whisper({ line: x }), d === "act" && (sel = x), d === "lock" && lockIn(), d === "show" && (shown = !shown), render(), awake(), d === "to" && $("write").scrollIntoView({ block: "nearest", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    }
+  }), document.addEventListener("submit", function(e) {
+    e.preventDefault();
+    var i = $("typed"), t = i && i.value;
+    !i || !t.trim() || whisper({ text: t }).then(function(ok) {
+      ok && $("typed") && $("typed").value === t && ($("typed").value = "", render());
+    });
+  }), document.addEventListener("input", function(e) {
+    e.target.id === "typed" && counter(!1);
+  });
+  var lock = null;
+  function awake() {
+    lock || !navigator.wakeLock || !phone.view().me || (lock = !0, navigator.wakeLock.request("screen").then(function(l) {
+      lock = l, l.addEventListener("release", function() {
+        lock = null;
+      });
+    }).catch(function() {
+      lock = null;
+    }));
+  }
+  document.addEventListener("visibilitychange", function() {
+    document.hidden || (awake(), render());
+  }), render(), setInterval(function() {
+    if (!topBar.hidden) {
+      var v = phone.view();
+      clock(v, screenOf(v));
+    }
+  }, 250), window.NIGHT_PLAY = { phone };
+})();
+</script>
+</body>
+</html>

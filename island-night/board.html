@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>The Island Sends You Back</title>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
+</script>
+<style>
+  :root { --ink:#101a35; --ink2:#46506b; --bone:#fbf4e4; --paper:#f8f1e2; --rule:#d9ceb6; --amber:#ffc873; --rust:#c2491d; --sea:#17305f; }
+  html { font-size:min(calc(100vw / 192), calc(100vh / 108)); }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { position:fixed; inset:0; overflow:hidden; background:#142a58; color:var(--bone); cursor:default;
+         font:600 2.8rem/1.3 "Avenir Next","Helvetica Neue",Helvetica,Arial,sans-serif; -webkit-font-smoothing:antialiased; }
+  #world, #world canvas { position:absolute; inset:0; width:100%; height:100%; display:block; }
+  #hud { position:absolute; inset:0; pointer-events:none; }
+  #shade { position:absolute; left:0; right:0; top:0; height:25rem; opacity:.5; transition:opacity 1.6s;
+           background:linear-gradient(#0a1230 0, rgba(10,18,48,.86) 34%, rgba(10,18,48,.5) 66%, rgba(10,18,48,0)); }
+  body.act #shade, body.end #shade { opacity:.12; } body.dawn #shade { opacity:0; }
+  #top { position:absolute; left:4.8rem; right:34rem; top:3rem; transition:left .7s; }
+  #kicker { font-size:3.2rem; font-weight:700; line-height:1.15; color:var(--amber); min-height:3.7rem; }
+  #head { font-size:6.6rem; font-weight:800; line-height:1.08; letter-spacing:-.012em; }
+  #sub { font-size:3.9rem; font-weight:600; line-height:1.2; margin-top:.9rem; }
+  #sub b { font-weight:800; color:var(--amber); font-size:5.2rem; line-height:1; font-variant-numeric:tabular-nums; }
+  #small { position:absolute; right:4.8rem; top:14.4rem; font-size:2.8rem; font-weight:600; color:var(--ink); }
+  #clock { position:absolute; right:4.8rem; top:2.2rem; text-align:right; }
+  #time { font-size:12.4rem; font-weight:800; line-height:1.05; letter-spacing:-.02em; font-variant-numeric:tabular-nums; }
+  body:not(.dawn) #time.low { color:var(--amber); }
+  #clocknote { font-size:3.4rem; font-weight:800; color:var(--amber); line-height:1.1; }
+  body.talk #shade { animation:day 2.4s; }  @keyframes day { 0%, 45% { opacity:1; } }
+  #top, #clock, #kicker, #time, #clocknote { transition:color 1.2s, left .7s; }
+  body.dawn #top, body.dawn #time { color:var(--ink); } body.dawn #kicker, body.dawn #clocknote { color:#8d2f0c; }
+  body.ready #top { left:7rem; right:auto; width:80rem; top:34rem; }
+  body.ready #head { font-size:13.2rem; line-height:.99; letter-spacing:-.022em; } body.ready #sub { margin-top:3.4rem; }
+  body.die #top { left:27.6rem; }
+  #join { position:absolute; left:2.4rem; top:2.4rem; bottom:2.4rem; width:73rem; padding:2.6rem 3rem 2.2rem; border-radius:2.2rem;
+          background:var(--paper); color:var(--ink); display:flex; flex-direction:column; justify-content:space-between; }
+  #scan { display:grid; grid-template-columns:42rem 1fr; gap:2.6rem; }
+  #qr { width:42rem; height:42rem; background:#fff; border-radius:1.2rem; display:grid; place-items:center; text-align:center; overflow:hidden; }
+  #qr svg { width:100%; height:100%; display:block; }
+  #how { display:flex; flex-direction:column; justify-content:center; gap:2.2rem; font-size:3.1rem; font-weight:700; line-height:1.18; }
+  #url { font-size:2.8rem; font-weight:700; line-height:1.2; overflow-wrap:anywhere; }
+  #rules { list-style:none; font-size:2.62rem; font-weight:600; line-height:1.24; }
+  #rules li { text-wrap:pretty; padding:.62rem 0; border-top:.15rem solid var(--rule); }
+  #lobbytop { position:absolute; left:79rem; right:4.8rem; top:2.6rem; }
+  #lobbytop h1 { font-size:5.8rem; font-weight:800; line-height:1.1; letter-spacing:-.012em; white-space:nowrap; }
+  #lobbytop p { font-size:3.9rem; font-weight:700; color:var(--amber); }
+  #lobbyfoot { position:absolute; left:79rem; right:4.8rem; bottom:2.6rem; font-size:2.65rem; line-height:1.34; }
+  .tag { position:absolute; transform:translate(-50%,-50%); padding:.35rem 1.5rem .45rem; border-radius:9rem; background:var(--ink); color:var(--bone);
+         font-size:2.8rem; font-weight:700; line-height:1.15; white-space:nowrap; }
+  #dice { position:absolute; left:50%; top:62%; width:88rem; height:66rem; margin:-33rem 0 0 -44rem; border-radius:3rem; overflow:hidden; opacity:0; visibility:hidden;
+          transform-origin:0 0; transition:opacity .35s, transform .7s cubic-bezier(.5,0,.2,1), visibility 0s .7s; background:var(--sea);
+          box-shadow:0 0 0 .9rem var(--bone), 0 3rem 8rem rgba(4,8,24,.55); }
+  #dice.on { opacity:1; visibility:visible; transition:opacity .35s, transform .7s cubic-bezier(.5,0,.2,1), visibility 0s; }
+  #dice.slot { transform:translate(calc(48.8rem - 50vw), calc(36rem - 62vh)) scale(.225); box-shadow:0 0 0 2rem var(--bone); }
+  #dice > * { position:absolute; inset:0; width:100%; height:100%; }
+  #card { position:absolute; left:50%; top:22rem; width:176rem; height:81rem; margin-left:-88rem; padding:4rem 5rem; border-radius:2.4rem; background:var(--paper); color:var(--ink);
+          display:grid; grid-template-columns:94rem 1fr; gap:5rem; opacity:0; visibility:hidden; transform:translateY(3rem); transition:opacity .6s, transform .6s, visibility 0s .6s; }
+  #card.on { opacity:1; visibility:visible; transform:none; transition:opacity .6s, transform .6s, visibility 0s; }
+  #card h2 { font-size:3.8rem; font-weight:800; line-height:1.2; }
+  #chart { display:block; width:94rem; height:66rem; }
+  #chart text { font-family:inherit; fill:var(--ink); }
+  #facts { display:flex; flex-direction:column; justify-content:space-between; }
+  #facts div { border-top:.2rem solid var(--rule); padding-top:1.5rem; }
+  #facts div:first-child { border:0; padding-top:0; }
+  #facts span { display:block; font-size:3rem; font-weight:600; color:var(--ink2); line-height:1.25; }
+  #facts b { display:block; font-size:4.9rem; font-weight:800; line-height:1.16; letter-spacing:-.01em; }
+  #facts small { display:block; font-size:2.7rem; font-weight:600; color:var(--ink2); }
+  #dim { position:absolute; inset:0; background:#0a1230; opacity:0; transition:opacity .6s; }
+  body.card #dim { opacity:.5; }
+  #facts .heads { border:0 !important; padding-top:0 !important; }
+  #facts .heads strong { font-size:3.6rem; font-weight:800; line-height:1.15; }
+  #news { position:absolute; left:50%; top:27rem; width:150rem; margin-left:-75rem; padding:5rem 7rem 5.6rem; border-radius:2.4rem; background:var(--paper); color:var(--ink); box-shadow:0 2rem 7rem rgba(4,8,24,.45); }
+  #news h2 { font-size:5rem; font-weight:800; color:#8d2f0c; line-height:1.2; } #news p { font-size:7.2rem; font-weight:800; line-height:1.18; letter-spacing:-.01em; margin-top:1.2rem; text-wrap:pretty; }
+  #url .whole { white-space:nowrap; }
+  .tight #scan { grid-template-columns:38rem 1fr; } .tight #qr { width:38rem; height:38rem; } .tight #rules { line-height:1.2; } .tight #rules li { padding:.46rem 0 .5rem; }
+  #toast { position:absolute; left:0; right:0; bottom:3rem; margin:0 auto; width:fit-content; max-width:170rem; padding:1.3rem 3rem 1.5rem; border-radius:1.6rem; background:var(--paper); color:var(--ink);
+           font-size:3.2rem; font-weight:700; text-align:center; box-shadow:0 1.4rem 4rem rgba(4,8,24,.4); }
+  #toast.bad { border-left:1.6rem solid var(--rust); }
+  body.lobby #toast { left:79rem; right:4.8rem; bottom:12rem; max-width:none; }
+  #lastmark { position:absolute; right:1.5rem; bottom:1.5rem; width:1.2rem; height:1.2rem; border-radius:50%; background:var(--bone); opacity:.42; pointer-events:auto; }
+  #overlay { position:absolute; inset:0; background:rgba(8,14,36,.72); display:grid; place-items:center; }
+  #box { min-width:70rem; max-width:128rem; padding:4rem 5rem; border-radius:2.4rem; background:var(--paper); color:var(--ink); font-size:3.3rem; line-height:1.36; }
+  #box h2 { font-size:4.4rem; font-weight:800; line-height:1.2; margin-bottom:1.6rem; }
+  #box .big { font-size:11rem; font-weight:800; line-height:1.15; letter-spacing:-.015em; white-space:nowrap; }
+  #box p + p { margin-top:1rem; }
+  #box .soft { color:var(--ink2); font-size:2.8rem; margin-top:2rem; }
+  #box table { border-collapse:collapse; font-size:2.9rem; }
+  #box td { padding:.7rem 3rem .7rem 0; border-top:.15rem solid var(--rule); vertical-align:top; }
+  #box td:first-child { font-weight:800; white-space:nowrap; }
+  #box button { font:inherit; font-weight:800; padding:.8rem 2.6rem 1rem; margin:2.4rem 1.6rem 0 0; border-radius:1.2rem; border:.25rem solid var(--ink); background:none; color:var(--ink); cursor:pointer; }
+  #box button.yes { background:var(--ink); color:var(--bone); }
+  #box .code { font-variant-numeric:tabular-nums; letter-spacing:.04em; margin-top:1.4rem; } #why { min-height:4.6rem; font-weight:700; color:#8d2f0c; }
+  .center { text-align:center; }
+  #busy, .full { position:absolute; inset:0; display:grid; align-content:center; justify-items:center; gap:3rem; padding:12rem; background:var(--ink); color:var(--bone); text-align:center; }
+  #busy h1, .full h1 { font-size:7.6rem; font-weight:800; line-height:1.14; letter-spacing:-.012em; max-width:150rem; text-wrap:balance; } #busy p, .full p { font-size:4.6rem; font-weight:600; line-height:1.3; }
+  [hidden] { display:none !important; }
+  .flat { position:absolute; inset:0; transition:background-color 1.6s; background:#1a3263; }
+  .flat svg.isle { position:absolute; transition:left .8s, top .8s, width .8s, height .8s; overflow:visible; }
+  .flat .lamp, .flat .cell, .flat .dark, .flat g { transition:fill .3s, opacity .3s; }
+  @media (prefers-reduced-motion: reduce) { *, * * { transition:none !important; animation:none !important; } }
+</style>
+</head>
+<body>
+<div id="world" aria-hidden="true"></div>
+<div id="hud">
+  <div id="shade"></div>
+  <div id="dim"></div>
+  <header id="top"><div id="kicker"></div><h1 id="head"></h1><p id="sub"></p></header>
+  <p id="small" hidden></p>
+  <div id="clock" hidden><div id="time"></div><div id="clocknote"></div></div>
+
+  <section id="join" hidden>
+    <div id="scan"><div id="qr"></div><div id="how"><p>Scan with your phone.</p><p>Pick your table letter.</p><p>Pick your seat number.</p></div></div>
+    <p id="url"></p>
+    <ul id="rules"></ul>
+  </section>
+  <div id="lobbytop" hidden><h1 id="title">The Island Sends You Back</h1><p id="joined"></p></div>
+  <div id="lobbyfoot" hidden><p id="typing"></p><p id="reads">Your professor can read whispers after class. They are deleted the same day.</p></div>
+
+  <div id="tags"></div>
+  <section id="news" hidden><h2></h2><p></p></section>
+  <div id="dice"></div>
+  <section id="card">
+    <div><h2 id="cardhead">Thefts each night</h2><svg id="chart" viewBox="0 0 940 660" role="img"></svg></div>
+    <div id="facts"></div>
+  </section>
+  <div id="lastmark" title="last night next" hidden></div>
+  <div id="toast" role="status" hidden></div>
+  <div id="overlay" style="pointer-events:auto" hidden><div id="box"></div></div>
+  <section id="busy" hidden><h1>The game is already open in another window.</h1><p>Close that window, then reload this page.</p></section>
+</div>
+<script src="night-rules.js"></script>
+<script src="night-net.js"></script>
+<script type="module" src="board.js"></script>
+</body>
+</html>
